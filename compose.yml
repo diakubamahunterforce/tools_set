@@ -1,0 +1,42 @@
+services:
+  zabbix-db:
+    image: mysql:8.0
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_bin --default-authentication-plugin=mysql_native_password
+    environment:
+      - MYSQL_DATABASE=zabbix
+      - MYSQL_USER=zabbix
+      - MYSQL_PASSWORD=zabbix_senha
+      - MYSQL_ROOT_PASSWORD=root_senha
+    volumes:
+      - ./zbx_db_data:/var/lib/mysql
+    restart: always
+
+  zabbix-server:
+    image: zabbix/zabbix-server-mysql:6.4-ubuntu-latest
+    ports:
+      - "10051:10051"
+    environment:
+      - DB_SERVER_HOST=zabbix-db
+      - MYSQL_DATABASE=zabbix
+      - MYSQL_USER=zabbix
+      - MYSQL_PASSWORD=zabbix_senha
+      - MYSQL_ROOT_PASSWORD=root_senha
+    depends_on:
+      - zabbix-db
+    restart: always
+
+  zabbix-web:
+    image: zabbix/zabbix-web-nginx-mysql:6.4-ubuntu-latest
+    ports:
+      - "8080:8080"
+    environment:
+      - ZBX_SERVER_HOST=zabbix-server
+      - DB_SERVER_HOST=zabbix-db
+      - MYSQL_DATABASE=zabbix
+      - MYSQL_USER=zabbix
+      - MYSQL_PASSWORD=zabbix_senha
+      - PHP_TZ=America/Sao_Paulo
+    depends_on:
+      - zabbix-db
+      - zabbix-server
+    restart: always
